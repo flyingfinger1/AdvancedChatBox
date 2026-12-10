@@ -22,7 +22,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 
 import java.util.*;
@@ -41,7 +41,13 @@ public class ChatSuggestor {
      * Parsed command results
      */
     @Getter
-    private ParseResults<ClientSuggestionProvider> parse;
+    private ParseResults<SuggestionContext> parse;
+
+    /**
+     * 26.4: the client command dispatcher is gone; parsing and completion now go through
+     * {@link net.minecraft.commands.SuggestionBox} and its {@code Result}.
+     */
+    private net.minecraft.commands.SuggestionBox.Result parseResult;
 
     /**
      * Suggestions to complete
@@ -107,10 +113,10 @@ public class ChatSuggestor {
      */
     public void updateCommandSuggestions(Runnable after) {
         allSuggestions = null;
-        ClientPacketListener networkHandler = client.getConnection();
-        CommandDispatcher<ClientSuggestionProvider> commandDispatcher = networkHandler.getCommands();
-        pendingSuggestions = commandDispatcher.getCompletionSuggestions(this.parse, getCursorIndex())
-                .thenApplyAsync(AdvancedSuggestions::fromSuggestions);
+        if (parseResult != null) {
+            pendingSuggestions = parseResult.computeSuggestions(getCursorIndex())
+                    .thenApplyAsync(AdvancedSuggestions::fromSuggestions);
+        }
         if (after != null) {
             runAfterDone(after);
         }
@@ -122,10 +128,11 @@ public class ChatSuggestor {
      * @param stringReader StringReader which contains reading string
      */
     public void updateParse(StringReader stringReader) {
-        ClientPacketListener networkHandler = client.getConnection();
-        CommandDispatcher<ClientSuggestionProvider> commandDispatcher = networkHandler.getCommands();
         if (parse == null) {
-            parse = commandDispatcher.parse(stringReader, client.player.connection.getSuggestionsProvider());
+            ClientPacketListener networkHandler = client.getConnection();
+            parseResult = networkHandler.commandSuggestions()
+                    .parse(stringReader, client.player.connection.getSuggestionsProvider());
+            parse = parseResult.parseResults();
         }
     }
 
@@ -319,5 +326,6 @@ public class ChatSuggestor {
      */
     public void invalidateParse() {
         this.parse = null;
+        this.parseResult = null;
     }
 }

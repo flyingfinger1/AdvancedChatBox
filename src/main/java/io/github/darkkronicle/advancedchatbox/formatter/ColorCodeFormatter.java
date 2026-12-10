@@ -12,7 +12,7 @@ import io.github.darkkronicle.advancedchatbox.interfaces.IMessageFormatter;
 import io.github.darkkronicle.advancedchatcore.util.*;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.Component;
@@ -25,7 +25,7 @@ import java.util.Optional;
 public class ColorCodeFormatter implements IMessageFormatter {
 
     @Override
-    public Optional<Component> format(Component text, @Nullable ParseResults<ClientSuggestionProvider> parse) {
+    public Optional<Component> format(Component text, @Nullable ParseResults<SuggestionContext> parse) {
         if (parse != null) {
             return Optional.empty();
         }

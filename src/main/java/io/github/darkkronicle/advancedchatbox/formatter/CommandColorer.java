@@ -31,7 +31,7 @@ import io.github.darkkronicle.advancedchatcore.util.*;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.Component;
 
@@ -53,14 +53,14 @@ public class CommandColorer implements IMessageFormatter, IJsonApplier, IScreenS
     }
 
     @Override
-    public Optional<Component> format(Component text, @org.jetbrains.annotations.Nullable ParseResults<ClientSuggestionProvider> parse) {
+    public Optional<Component> format(Component text, @org.jetbrains.annotations.Nullable ParseResults<SuggestionContext> parse) {
         if (parse == null) {
             if (text.getString().charAt(0) == '/') {
                 return Optional.of(Component.literal(text.getString()).withStyle(Style.EMPTY.withColor(CommandColorerStorage.ERROR_COLOR.config.get().color())));
             }
             return Optional.empty();
         }
-        CommandContextBuilder<ClientSuggestionProvider> commandContextBuilder = parse.getContext().getLastChild();
+        CommandContextBuilder<SuggestionContext> commandContextBuilder = parse.getContext().getLastChild();
         HashMap<StringMatch, StringInsert> replace = new HashMap<>();
         int lowest = -1;
         int max = 0;
@@ -114,39 +114,39 @@ public class CommandColorer implements IMessageFormatter, IJsonApplier, IScreenS
         return Optional.of(text);
     }
 
-    private List<CommandSection<?>> compileObjects(ParseResults<ClientSuggestionProvider> parse, String input) {
-        CommandContextBuilder<ClientSuggestionProvider> commandContextBuilder = parse.getContext();
+    private List<CommandSection<?>> compileObjects(ParseResults<SuggestionContext> parse, String input) {
+        CommandContextBuilder<SuggestionContext> commandContextBuilder = parse.getContext();
         List<CommandSection<?>> sections = new ArrayList<>();
-        for (CommandContextBuilder<ClientSuggestionProvider> child : getAllChildren(commandContextBuilder)) {
+        for (CommandContextBuilder<SuggestionContext> child : getAllChildren(commandContextBuilder)) {
             sections.addAll(addSubs(child, input));
             sections.addAll(addArgs(child, input));
         }
         return sections;
     }
 
-    private List<CommandSection<ParsedCommandNode<ClientSuggestionProvider>>> addSubs(CommandContextBuilder<ClientSuggestionProvider> context,
+    private List<CommandSection<ParsedCommandNode<SuggestionContext>>> addSubs(CommandContextBuilder<SuggestionContext> context,
                                                                                  String input) {
-        List<CommandSection<ParsedCommandNode<ClientSuggestionProvider>>> nodes = new ArrayList<>();
-        for (ParsedCommandNode<ClientSuggestionProvider> node : context.getNodes()) {
+        List<CommandSection<ParsedCommandNode<SuggestionContext>>> nodes = new ArrayList<>();
+        for (ParsedCommandNode<SuggestionContext> node : context.getNodes()) {
             nodes.add(new CommandSection<>(node, fromRange(node.getRange(), input), CommandSection.Section.COMMAND));
         }
         return nodes;
     }
 
-    private List<CommandSection<ParsedArgument<ClientSuggestionProvider, ?>>> addArgs(CommandContextBuilder<ClientSuggestionProvider> context,
+    private List<CommandSection<ParsedArgument<SuggestionContext, ?>>> addArgs(CommandContextBuilder<SuggestionContext> context,
                                                                                  String input) {
-        List<CommandSection<ParsedArgument<ClientSuggestionProvider, ?>>> nodes = new ArrayList<>();
+        List<CommandSection<ParsedArgument<SuggestionContext, ?>>> nodes = new ArrayList<>();
         if (context.getArguments() == null) {
             return nodes;
         }
-        for (ParsedArgument<ClientSuggestionProvider, ?> node : context.getArguments().values()) {
+        for (ParsedArgument<SuggestionContext, ?> node : context.getArguments().values()) {
             nodes.add(new CommandSection<>(node, fromRange(node.getRange(), input), CommandSection.Section.ARGUMENT));
         }
         return nodes;
     }
 
-    private List<CommandContextBuilder<ClientSuggestionProvider>> getAllChildren(CommandContextBuilder<ClientSuggestionProvider> context) {
-        List<CommandContextBuilder<ClientSuggestionProvider>> children = new ArrayList<>();
+    private List<CommandContextBuilder<SuggestionContext>> getAllChildren(CommandContextBuilder<SuggestionContext> context) {
+        List<CommandContextBuilder<SuggestionContext>> children = new ArrayList<>();
         while (context != null) {
             children.add(context);
             context = context.getChild();

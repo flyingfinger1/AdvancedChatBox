@@ -14,7 +14,7 @@ import lombok.AllArgsConstructor;
 import lombok.Value;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.Component;
@@ -61,7 +61,7 @@ public class JSONFormatter implements IMessageFormatter {
     }
 
     @Override
-    public Optional<Component> format(Component text, @org.jetbrains.annotations.Nullable ParseResults<ClientSuggestionProvider> parse) {
+    public Optional<Component> format(Component text, @org.jetbrains.annotations.Nullable ParseResults<SuggestionContext> parse) {
         String content = text.getString();
         Optional<List<StringMatch>> omatches = SearchUtils.findMatches(content, "\\{.+\\}", FindType.REGEX);
         if (!omatches.isPresent()) {

@@ -28,7 +28,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.renderer.Rect2i;
@@ -38,7 +37,6 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.ChatFormatting;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec2;
 
 import javax.annotation.Nullable;
@@ -115,7 +113,7 @@ public class ChatSuggestorGui {
     }
 
     public boolean mouseScrolled(double amount) {
-        return (this.window != null && this.window.mouseScrolled(Mth.clamp(amount, -1.0D, 1.0D)));
+        return (this.window != null && this.window.mouseScrolled(Math.clamp(amount, -1.0D, 1.0D)));
     }
 
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
@@ -140,7 +138,7 @@ public class ChatSuggestorGui {
             width = Math.max(width, this.textRenderer.width(value.getRender()));
         }
 
-        int x = Mth.clamp(this.textField.getScreenX(suggestor.getRange().getStart()), 0,
+        int x = Math.clamp(this.textField.getScreenX(suggestor.getRange().getStart()), 0,
                 this.textField.getScreenX(0) + this.textField.getInnerWidth() - width);
         int y = this.chatScreenSized ? this.owner.height - 12 : 72;
         this.window = new SuggestionWindow(x, y, width, suggestions, narrateFirstSuggestion);
@@ -197,7 +195,7 @@ public class ChatSuggestorGui {
             if (this.suggestor.getSuggestions().isEmpty() && !this.suggestor.getParse().getExceptions().isEmpty()) {
                 int builtInExceptions = 0;
 
-                for (Map.Entry<CommandNode<ClientSuggestionProvider>, CommandSyntaxException> commandNodeCommandSyntaxExceptionEntry : this.suggestor
+                for (Map.Entry<CommandNode<net.minecraft.commands.suggestions.SuggestionContext>, CommandSyntaxException> commandNodeCommandSyntaxExceptionEntry : this.suggestor
                         .getParse().getExceptions().entrySet()) {
                     CommandSyntaxException commandSyntaxException = commandNodeCommandSyntaxExceptionEntry.getValue();
                     if (commandSyntaxException.getType() == CommandSyntaxException.BUILT_IN_EXCEPTIONS
@@ -228,17 +226,17 @@ public class ChatSuggestorGui {
     }
 
     private void showUsages(ChatFormatting formatting) {
-        CommandContextBuilder<ClientSuggestionProvider> commandContextBuilder = this.suggestor.getParse().getContext();
-        SuggestionContext<ClientSuggestionProvider> suggestionContext =
+        CommandContextBuilder<net.minecraft.commands.suggestions.SuggestionContext> commandContextBuilder = this.suggestor.getParse().getContext();
+        SuggestionContext<net.minecraft.commands.suggestions.SuggestionContext> suggestionContext =
                 commandContextBuilder.findSuggestionContext(this.textField.getCursorPosition());
         ClientPacketListener networkHandler = this.client.getConnection();
-        CommandDispatcher<ClientSuggestionProvider> commandDispatcher = networkHandler.getCommands();
-        Map<CommandNode<ClientSuggestionProvider>, String> map = commandDispatcher.getSmartUsage(suggestionContext.parent, this.client.player.connection.getSuggestionsProvider());
+        // 26.4: the client CommandDispatcher is gone; smart-usage comes from the SuggestionBox.
+        Map<CommandNode<net.minecraft.commands.suggestions.SuggestionContext>, String> map = networkHandler.commandSuggestions().getSmartUsage(suggestionContext.parent, this.client.player.connection.getSuggestionsProvider());
         List<FormattedCharSequence> list = new ArrayList<>();
         int i = 0;
         Style style = Style.EMPTY.withColor(formatting);
 
-        for (Map.Entry<CommandNode<ClientSuggestionProvider>, String> commandNodeStringEntry : map.entrySet()) {
+        for (Map.Entry<CommandNode<net.minecraft.commands.suggestions.SuggestionContext>, String> commandNodeStringEntry : map.entrySet()) {
             if (!(commandNodeStringEntry.getKey() instanceof LiteralCommandNode)) {
                 list.add(FormattedCharSequence.forward(commandNodeStringEntry.getValue(), style));
                 i = Math.max(i, this.textRenderer.width(commandNodeStringEntry.getValue()));
@@ -247,7 +245,7 @@ public class ChatSuggestorGui {
 
         if (!list.isEmpty()) {
             this.messages.addAll(list);
-            this.x = Mth.clamp(this.textField.getScreenX(suggestionContext.startPos), 0,
+            this.x = Math.clamp(this.textField.getScreenX(suggestionContext.startPos), 0,
                     this.textField.getScreenX(0) + this.textField.getInnerWidth() - i);
             this.width = i;
         }
@@ -409,14 +407,12 @@ public class ChatSuggestorGui {
         }
 
         public boolean mouseScrolled(double amount) {
-            int x = (int) (ChatSuggestorGui.this.client.mouseHandler.xpos()
-                    * (double) ChatSuggestorGui.this.client.getWindow().getGuiScaledWidth()
-                    / (double) ChatSuggestorGui.this.client.getWindow().getWidth());
-            int y = (int) (ChatSuggestorGui.this.client.mouseHandler.ypos()
-                    * (double) ChatSuggestorGui.this.client.getWindow().getGuiScaledHeight()
-                    / (double) ChatSuggestorGui.this.client.getWindow().getHeight());
+            // 26.4: MouseHandler.xpos()/ypos() -> getScaledXPos/getScaledYPos(Window), which already
+            // scale raw cursor pixels into GUI-scaled coordinates (what the old math computed).
+            int x = (int) ChatSuggestorGui.this.client.mouseHandler.getScaledXPos(ChatSuggestorGui.this.client.getWindow());
+            int y = (int) ChatSuggestorGui.this.client.mouseHandler.getScaledYPos(ChatSuggestorGui.this.client.getWindow());
             if (this.area.contains(x, y)) {
-                this.inWindowIndex = Mth.clamp((int) ((double) this.inWindowIndex - amount), 0,
+                this.inWindowIndex = Math.clamp((int) ((double) this.inWindowIndex - amount), 0,
                         Math.max(this.suggestions.size() - ChatSuggestorGui.this.maxSuggestionSize, 0));
                 return true;
             }
@@ -457,10 +453,10 @@ public class ChatSuggestorGui {
             int maxInWindow = this.inWindowIndex + ChatSuggestorGui.this.maxSuggestionSize - 1;
             // Moving window logic
             if (this.selection < windowIndex) {
-                this.inWindowIndex = Mth.clamp(this.selection, 0,
+                this.inWindowIndex = Math.clamp(this.selection, 0,
                         Math.max(this.suggestions.size() - ChatSuggestorGui.this.maxSuggestionSize, 0));
             } else if (this.selection > maxInWindow) {
-                this.inWindowIndex = Mth.clamp(
+                this.inWindowIndex = Math.clamp(
                         this.selection + ChatSuggestorGui.this.inWindowIndexOffset
                                 - ChatSuggestorGui.this.maxSuggestionSize,
                         0, Math.max(this.suggestions.size() - ChatSuggestorGui.this.maxSuggestionSize, 0));
