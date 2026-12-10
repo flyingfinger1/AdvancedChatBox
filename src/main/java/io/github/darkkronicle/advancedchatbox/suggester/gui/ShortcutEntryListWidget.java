@@ -11,6 +11,7 @@ import fi.dy.masa.malilib.gui.GuiTextFieldGeneric;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 import fi.dy.masa.malilib.gui.interfaces.ITextFieldListener;
+import fi.dy.masa.malilib.gui.wrappers.TextFieldType;
 import fi.dy.masa.malilib.gui.wrappers.TextFieldWrapper;
 import fi.dy.masa.malilib.util.StringUtils;
 import io.github.darkkronicle.advancedchatbox.suggester.ShortcutSuggestor;
@@ -48,6 +49,10 @@ public class ShortcutEntryListWidget extends WidgetConfigListEntry<ShortcutSugge
                 Minecraft.getInstance().font);
         replaceField.setMaxLength(512);
         replaceField.setValue(entry.getReplace());
+        // TextFieldWrapper wraps with the shared, mutable TextFieldType.STRING, whose maxLength it
+        // ratchets DOWN to the smallest field ever wrapped (e.g. a 12-char field elsewhere) and clamps
+        // this field to. Restore it to this field's capacity so the shortcut text is never truncated.
+        TextFieldType.STRING.setMaxLength(512);
         replace = new TextFieldWrapper<>(replaceField, new SaveListener(this, false));
         parent.addTextField(replace);
 
@@ -56,6 +61,7 @@ public class ShortcutEntryListWidget extends WidgetConfigListEntry<ShortcutSugge
                 new GuiTextFieldGeneric(pos - nameWidth, y, nameWidth, 20, Minecraft.getInstance().font);
         nameField.setMaxLength(512);
         nameField.setValue(entry.getName());
+        TextFieldType.STRING.setMaxLength(512);
         name = new TextFieldWrapper<>(nameField, new SaveListener(this, true));
         texts.add(name);
         texts.add(replace);
